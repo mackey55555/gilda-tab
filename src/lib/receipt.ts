@@ -1,7 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
-
 import type { Database } from "./database.types";
-import { supabasePublicEnv } from "./supabase/env";
+import { createAnonClient } from "./supabase/anon";
 
 type ReceiptRow = Database["public"]["Functions"]["get_receipt"]["Returns"][number];
 
@@ -34,12 +32,7 @@ export async function fetchReceipt(token: string): Promise<Receipt | null> {
   // トークンは 64 桁の 16 進。形式が違うものは DB に問い合わせるまでもない
   if (!/^[0-9a-f]{64}$/.test(token)) return null;
 
-  const { url, publishableKey } = supabasePublicEnv();
-  const supabase = createClient<Database>(url, publishableKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const { data, error } = await supabase.rpc("get_receipt", { receipt_token: token });
+  const { data, error } = await createAnonClient().rpc("get_receipt", { receipt_token: token });
   if (error) throw new Error(`領収書を取得できませんでした: ${error.message}`);
 
   return (data?.[0] as Receipt | undefined) ?? null;
@@ -63,3 +56,6 @@ export function formatReceiptDate(date: string): string {
 }
 
 export const RECEIPT_PURPOSE = "飲食代として";
+
+/** DB 側の上限と同じ。超えると finalize_receipt が拒否する */
+export const ADDRESSEE_MAX = 40;

@@ -105,12 +105,14 @@
 - **領収書（spec 8 章）は anon が触れる唯一の入口。** テーブルは anon に見せず、`get_receipt(token)` / `finalize_receipt(token, addressee)`（security definer）だけを `anon` に grant する。**Supabase は public の新規関数に anon への EXECUTE を既定で付ける**ので、definer 関数を作ったら `revoke ... from public, anon, authenticated` してから必要な分だけ付け直すこと。
 - 領収書は確定時に番号・宛名・金額・発行者をスナップショットし、以降は変わらない。番号は `receipt_counters` で払い出し、**会計取り消しで領収書が消えても番号は戻さない**（渡した PDF との重複を防ぐ）。消費税額は `receipt_tax()` と `taxBreakdown()` が同じ規則。**片方だけ変えないこと**。
 - **`/r/[token]`（お客様の領収書ページ）は `proxy.ts` の matcher から外してあり、Service Worker も登録しない。** 取得は Cookie を持たない anon クライアント（`src/lib/receipt.ts`）で行う。PDF は `@react-pdf/renderer` をサーバで実行し、フォント（`src/assets/fonts/`）は `next.config.ts` の `outputFileTracingIncludes` で関数に含めている。**フォントの場所を変えるときは両方直すこと**。
+- **領収書の印刷（spec 9 章）も anon の入口を使う。** プリンタ用の `printer_poll` / `printer_take_job` / `printer_finish_job` は先頭で必ず `assert_printer_token()` を通す。`receipt_printer` は列単位の GRANT で `token_hash` を隠しているので、**`select("*")` は権限エラーになる**（列を明示する）。
 - 回帰テストは以下（いずれもリモートに対して実行し、テストユーザー・データは自動削除される）:
   - `bash scripts/verify-rls.sh` … RLS 32項目
   - `bash scripts/verify-settlement.sh` … 会計 RPC 24項目（open な営業日があると中断する）
   - `bash scripts/verify-admin.sh` … /admin の権限と RPC 20項目
   - `bash scripts/verify-sales.sh` … 集計 RPC の値が手計算と一致するか 20項目
   - `bash scripts/verify-receipt.sh` … 領収書の権限・採番・スナップショット 33項目（open な営業日があると中断する）
+  - `bash scripts/verify-print.sh` … 印刷の権限・状態遷移・再発行 41項目（open な営業日があるか、**プリンタのトークンが発行済みだと中断する**）
   - `node scripts/verify-floor.cjs` / `node scripts/verify-admin-pages.cjs` … 画面描画（要 dev server）
   - **検証スクリプトの後片付けは必ず「自分が作った行」だけを対象にする。** `business_day_id` などで括ると運用中のデータを巻き込む（実際に会計データを消す事故を起こした）。
 

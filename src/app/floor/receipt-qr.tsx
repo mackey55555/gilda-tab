@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { formatYen } from "@/lib/format";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
+import { ReceiptPrint } from "./receipt-print";
+
 type Props = {
   paymentId: string;
   total: number;
@@ -13,6 +15,7 @@ type Props = {
 };
 
 type Ready = {
+  receiptId: string;
   qrSrc: string;
   expiresAt: string;
   /** お客様が既に宛名を確定していれば番号と宛名が入る */
@@ -48,7 +51,7 @@ export function ReceiptQr({ paymentId, total, onClose }: Props) {
       const [{ data: receipt }, qrSvg] = await Promise.all([
         supabase
           .from("receipts")
-          .select("expires_at, number, addressee")
+          .select("id, expires_at, number, addressee")
           .eq("payment_id", paymentId)
           .single(),
         // 本番では Vercel のドメイン、実機確認では LAN の IP になる。どちらもお客様の端末から開ける
@@ -60,11 +63,16 @@ export function ReceiptQr({ paymentId, total, onClose }: Props) {
       ]);
 
       if (cancelled) return;
+      if (!receipt) {
+        setError("領収書を読み込めませんでした");
+        return;
+      }
       setReady({
+        receiptId: receipt.id,
         qrSrc: `data:image/svg+xml;charset=utf-8,${encodeURIComponent(qrSvg)}`,
-        expiresAt: receipt?.expires_at ?? "",
-        number: receipt?.number ?? null,
-        addressee: receipt?.addressee ?? null,
+        expiresAt: receipt.expires_at,
+        number: receipt.number,
+        addressee: receipt.addressee,
       });
     }
 
@@ -75,7 +83,7 @@ export function ReceiptQr({ paymentId, total, onClose }: Props) {
   }, [paymentId]);
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col bg-canvas px-6 py-5">
+    <div className="fixed inset-0 z-40 flex flex-col overflow-y-auto bg-canvas px-6 py-5">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm tracking-widest text-accent">gilda</p>
@@ -90,7 +98,7 @@ export function ReceiptQr({ paymentId, total, onClose }: Props) {
         </button>
       </div>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-5">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 py-4">
         <p className="text-3xl font-bold tabular-nums">{formatYen(total)}</p>
 
         {error ? (
@@ -125,6 +133,15 @@ export function ReceiptQr({ paymentId, total, onClose }: Props) {
                 発行済み No.{ready.number}（{ready.addressee}）
               </p>
             )}
+            <ReceiptPrint
+              paymentId={paymentId}
+              receiptId={ready.receiptId}
+              total={total}
+              addressee={ready.addressee}
+              onFinalized={(number, addressee) =>
+                setReady((prev) => prev && { ...prev, number, addressee })
+              }
+            />
           </>
         ) : (
           <p className="text-sm text-ink-muted">準備中…</p>
