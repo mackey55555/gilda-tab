@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.15"
+    PostgrestVersion: "14.18"
   }
   graphql_public: {
     Tables: {
@@ -47,6 +47,7 @@ export type Database = {
           opened_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           closed_at?: string | null
           date?: string
@@ -71,6 +72,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -98,6 +100,7 @@ export type Database = {
           staff_id: string | null
           tab_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -158,6 +161,7 @@ export type Database = {
           staff_id: string | null
           total: number
         }
+        ComputedFields: never
         Insert: {
           business_day_id: string
           id?: string
@@ -191,6 +195,58 @@ export type Database = {
           },
         ]
       }
+      print_jobs: {
+        Row: {
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          is_reprint: boolean
+          receipt_id: string
+          requested_by: string | null
+          sent_at: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          is_reprint: boolean
+          receipt_id: string
+          requested_by?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          is_reprint?: boolean
+          receipt_id?: string
+          requested_by?: string | null
+          sent_at?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "print_jobs_receipt_id_fkey"
+            columns: ["receipt_id"]
+            isOneToOne: false
+            referencedRelation: "receipts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "print_jobs_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       products: {
         Row: {
           category_id: string | null
@@ -203,6 +259,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           created_at?: string
@@ -240,6 +297,7 @@ export type Database = {
           last_seq: number
           receipt_date: string
         }
+        ComputedFields: never
         Insert: {
           last_seq: number
           receipt_date: string
@@ -247,6 +305,28 @@ export type Database = {
         Update: {
           last_seq?: number
           receipt_date?: string
+        }
+        Relationships: []
+      }
+      receipt_printer: {
+        Row: {
+          id: boolean
+          last_seen_at: string | null
+          status_code: string | null
+          token_hash: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          last_seen_at?: string | null
+          status_code?: string | null
+          token_hash?: string | null
+        }
+        Update: {
+          id?: boolean
+          last_seen_at?: string | null
+          status_code?: string | null
+          token_hash?: string | null
         }
         Relationships: []
       }
@@ -269,6 +349,7 @@ export type Database = {
           tax: number | null
           token: string
         }
+        ComputedFields: never
         Insert: {
           addressee?: string | null
           amount?: number | null
@@ -338,6 +419,7 @@ export type Database = {
           registration_number: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address: string
           id?: boolean
@@ -365,6 +447,7 @@ export type Database = {
           role: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -393,6 +476,7 @@ export type Database = {
           seq: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           business_day_id: string
           created_at?: string
@@ -400,7 +484,7 @@ export type Database = {
           id?: string
           payment_id?: string | null
           seq?: number
-          status?: string
+          status?: never
         }
         Update: {
           business_day_id?: string
@@ -409,7 +493,7 @@ export type Database = {
           id?: string
           payment_id?: string | null
           seq?: number
-          status?: string
+          status?: never
         }
         Relationships: [
           {
@@ -448,6 +532,7 @@ export type Database = {
           tab_count: number | null
           total: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "payments_business_day_id_fkey"
@@ -471,6 +556,7 @@ export type Database = {
           status: string | null
           total: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "tabs_business_day_id_fkey"
@@ -497,11 +583,22 @@ export type Database = {
       }
     }
     Functions: {
+      assert_printer_token: {
+        Args: { printer_token: string }
+        Returns: undefined
+      }
       business_day_is_open: {
         Args: { target_business_day_id: string }
         Returns: boolean
       }
-      current_business_date: { Args: never; Returns: string }
+      current_business_date: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      expire_print_jobs: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       finalize_receipt: {
         Args: { addressee: string; receipt_token: string }
         Returns: string
@@ -522,8 +619,36 @@ export type Database = {
           tax: number
         }[]
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      issue_printer_token: { Args: Record<PropertyKey, never>; Returns: string }
       issue_receipt: { Args: { target_payment_id: string }; Returns: string }
+      print_receipt: {
+        Args: { addressee?: string; target_payment_id: string }
+        Returns: string
+      }
+      printer_finish_job: {
+        Args: { job_id: string; printer_token: string; result_code: string }
+        Returns: undefined
+      }
+      printer_poll: {
+        Args: { printer_status: string; printer_token: string }
+        Returns: string
+      }
+      printer_take_job: {
+        Args: { job_id: string; printer_token: string }
+        Returns: {
+          addressee: string
+          amount: number
+          is_reprint: boolean
+          issuer_address: string
+          issuer_name: string
+          issuer_phone: string
+          number: string
+          receipt_date: string
+          registration_number: string
+          tax: number
+        }[]
+      }
       product_is_used: { Args: { target_product_id: string }; Returns: boolean }
       receipt_amount: { Args: { target_payment_id: string }; Returns: number }
       receipt_tax: { Args: { amount: number }; Returns: number }
@@ -593,7 +718,7 @@ export type Database = {
         Returns: string
       }
       staff_directory: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           created_at: string
           email: string
