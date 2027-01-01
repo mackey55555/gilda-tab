@@ -5,6 +5,7 @@ import { useEffect, useState, useTransition } from "react";
 
 import { formatYen } from "@/lib/format";
 import {
+  ADDRESSEE_MAX,
   formatReceiptDate,
   isFinalized,
   RECEIPT_PURPOSE,
@@ -14,9 +15,6 @@ import {
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Props = { token: string; receipt: Receipt };
-
-/** DB 側の上限と同じ。超えると finalize_receipt が拒否する */
-const ADDRESSEE_MAX = 40;
 
 export function ReceiptView({ token, receipt }: Props) {
   const router = useRouter();

@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/admin/staff", label: "スタッフ" },
   { href: "/admin/business-days", label: "営業日" },
   { href: "/admin/shop", label: "店舗情報" },
+  { href: "/admin/printer", label: "プリンタ" },
 ] as const;
 
 export function AdminNav() {

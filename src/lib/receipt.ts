@@ -56,3 +56,6 @@ export function formatReceiptDate(date: string): string {
 }
 
 export const RECEIPT_PURPOSE = "飲食代として";
+
+/** DB 側の上限と同じ。超えると finalize_receipt が拒否する */
+export const ADDRESSEE_MAX = 40;
